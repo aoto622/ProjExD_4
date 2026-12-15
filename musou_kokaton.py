@@ -223,6 +223,31 @@ class Enemy(pg.sprite.Sprite):
         self.rect.move_ip(self.vx, self.vy)
 
 
+class Gravity(pg.sprite.Sprite):
+    """
+    重力場に関するクラス
+    """
+    def __init__(self, life: int):
+        """
+        画面全体を覆う半透明の黒い矩形を生成する
+        引数 life：重力場の発動時間（フレーム数）
+        """
+        super().__init__()
+        self.life = life
+        self.image = pg.Surface((WIDTH, HEIGHT))
+        self.rect = self.image.get_rect()
+        pg.draw.rect(self.image, (0, 0, 0), self.rect)
+        self.image.set_alpha(128)
+
+    def update(self):
+        """
+        重力場の残り時間を1減算し，0未満になったら重力場を削除する
+        """
+        self.life -= 1
+        if self.life < 0:
+            self.kill()
+
+
 class Score:
     """
     打ち落とした爆弾，敵機の数をスコアとして表示するクラス
@@ -318,6 +343,7 @@ def main():
     exps = pg.sprite.Group()
     emys = pg.sprite.Group()
     shields = pg.sprite.Group()
+    gravities = pg.sprite.Group()
 
     tmr = 0
     clock = pg.time.Clock()
@@ -332,6 +358,9 @@ def main():
                 if score.value >= 50 and len(shields) == 0:
                     shields.add(Shield(bird, 400))
                     score.value -= 50
+            if event.type == pg.KEYDOWN and event.key == pg.K_RETURN and score.value > 200:
+                gravities.add(Gravity(400))  # 400フレームの間，重力場を発動
+                score.value -= 200  # 200点消費
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -352,6 +381,12 @@ def main():
             score.value += 1  # 1点アップ
 
         for bomb in pg.sprite.groupcollide(bombs, shields, True, False).keys():
+            exps.add(Explosion(bomb, 50))
+        
+        for emy in pg.sprite.groupcollide(emys, gravities, True, False).keys():  # 重力場と衝突した敵機リスト
+            exps.add(Explosion(emy, 100))
+
+        for bomb in pg.sprite.groupcollide(bombs, gravities, True, False).keys():  # 重力場と衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
@@ -375,6 +410,8 @@ def main():
         shields.update()
         shields.draw(screen)
         exps.update()
+        gravities.update()
+        gravities.draw(screen)  # 重力場を描画
         exps.draw(screen)
         score.update(screen)
         life.update(screen)
