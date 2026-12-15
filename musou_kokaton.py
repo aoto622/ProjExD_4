@@ -224,7 +224,14 @@ class Enemy(pg.sprite.Sprite):
 
 
 class Gravity(pg.sprite.Sprite):
+    """
+    重力場に関するクラス
+    """
     def __init__(self, life: int):
+        """
+        画面全体を覆う半透明の黒い矩形を生成する
+        引数 life：重力場の発動時間（フレーム数）
+        """
         super().__init__()
         self.life = life
         self.image = pg.Surface((WIDTH, HEIGHT))
@@ -233,6 +240,9 @@ class Gravity(pg.sprite.Sprite):
         self.image.set_alpha(128)
 
     def update(self):
+        """
+        重力場の残り時間を1減算し，0未満になったら重力場を削除する
+        """
         self.life -= 1
         if self.life < 0:
             self.kill()
@@ -280,8 +290,8 @@ def main():
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.add(Beam(bird))
             if event.type == pg.KEYDOWN and event.key == pg.K_RETURN and score.value > 200:
-                gravities.add(Gravity(400))
-                score.value -= 200
+                gravities.add(Gravity(400))  # 400フレームの間，重力場を発動
+                score.value -= 200  # 200点消費
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -302,10 +312,10 @@ def main():
             score.value += 1  # 1点アップ
 
         gravities.update()
-        for emy in pg.sprite.groupcollide(emys, gravities, True, False).keys():
+        for emy in pg.sprite.groupcollide(emys, gravities, True, False).keys():  # 重力場と衝突した敵機リスト
             exps.add(Explosion(emy, 100))
 
-        for bomb in pg.sprite.groupcollide(bombs, gravities, True, False).keys():
+        for bomb in pg.sprite.groupcollide(bombs, gravities, True, False).keys():  # 重力場と衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
@@ -323,7 +333,7 @@ def main():
         bombs.update()
         bombs.draw(screen)
         exps.update()
-        gravities.draw(screen)
+        gravities.draw(screen)  # 重力場を描画
         exps.draw(screen)
         score.update(screen)
         pg.display.update()
